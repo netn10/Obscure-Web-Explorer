@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEEP SURF // Obscure Web Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Darker+Grotesque:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+  :root {
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --green-dark: #004d28;
+    --amber: #ffb800;
+    --red: #ff3366;
+    --cyan: #00e5ff;
+    --bg: #0a0a0f;
+    --bg-card: #0f1118;
+    --text: #c8d6e5;
+    --mono: 'Share Tech Mono', monospace;
+    --display: 'Darker Grotesque', sans-serif;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* ── CRT overlay ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 255, 136, 0.015) 2px,
+      rgba(0, 255, 136, 0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.45) 100%);
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* ── Noise texture ── */
+  .noise {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9997;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 128px 128px;
+  }
+
+  /* ── Layout ── */
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 6rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 3rem 0 2rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .logo {
+    font-family: var(--display);
+    font-weight: 900;
+    font-size: clamp(3rem, 8vw, 5.5rem);
+    color: var(--green);
+    letter-spacing: -0.02em;
+    line-height: 0.9;
+    text-shadow:
+      0 0 20px rgba(0, 255, 136, 0.4),
+      0 0 60px rgba(0, 255, 136, 0.15);
+    position: relative;
+    display: inline-block;
+  }
+
+  .logo-sub {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--green-dim);
+    letter-spacing: 0.5em;
+    text-transform: uppercase;
+    margin-top: 0.5rem;
+    opacity: 0.7;
+  }
+
+  .status-bar {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    margin-top: 1.5rem;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--green-dark);
+  }
+
+  .status-bar span::before {
+    content: '>';
+    margin-right: 0.4em;
+    color: var(--green-dim);
+  }
+
+  .status-online { color: var(--green-dim) !important; }
+
+  /* ── Search ── */
+  .search-section {
+    margin: 2rem 0;
+    position: relative;
+  }
+
+  .search-wrapper {
+    position: relative;
+    border: 1px solid var(--green-dark);
+    background: rgba(0, 255, 136, 0.02);
+    padding: 1.5rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .search-wrapper:focus-within {
+    border-color: var(--green-dim);
+    box-shadow: 0 0 30px rgba(0, 255, 136, 0.08), inset 0 0 30px rgba(0, 255, 136, 0.02);
+  }
+
+  .search-label {
+    display: block;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.3em;
+    color: var(--green-dark);
+    margin-bottom: 0.75rem;
+  }
+
+  .input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .prompt-char {
+    color: var(--green);
+    font-size: 1.2rem;
+    text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+    flex-shrink: 0;
+  }
+
+  #theme-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    caret-color: var(--green);
+    letter-spacing: 0.05em;
+  }
+
+  #theme-input::placeholder {
+    color: var(--green-dark);
+    opacity: 0.6;
+  }
+
+  .search-btn {
+    background: var(--green-dark);
+    border: 1px solid var(--green-dim);
+    color: var(--green);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    padding: 0.6rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .search-btn:hover {
+    background: var(--green-dim);
+    color: var(--bg);
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+  }
+
+  .theme-tags {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .theme-tag {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.25rem 0.6rem;
+    border: 1px solid rgba(0, 255, 136, 0.12);
+    color: var(--green-dark);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: none;
+    font-family: var(--mono);
+  }
+
+  .theme-tag:hover {
+    border-color: var(--green-dim);
+    color: var(--green-dim);
+    background: rgba(0, 255, 136, 0.05);
+  }
+
+  /* ── Results ── */
+  .results-header {
+    display: none;
+    align-items: center;
+    gap: 1rem;
+    margin: 2.5rem 0 1.5rem;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+  }
+
+  .results-header.visible { display: flex; }
+
+  .results-header::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--green-dark);
+  }
+
+  .results-count {
+    color: var(--green-dim);
+  }
+
+  .results-theme {
+    color: var(--amber);
+  }
+
+  #results {
+    display: grid;
+    gap: 1px;
+  }
+
+  /* ── Site Card ── */
+  .site-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(0, 255, 136, 0.06);
+    padding: 1.4rem 1.6rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem 2rem;
+    align-items: start;
+    cursor: pointer;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  .site-card.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .site-card::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--green-dark);
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+
+  .site-card:hover {
+    border-color: rgba(0, 255, 136, 0.15);
+    background: rgba(15, 17, 24, 0.9);
+  }
+
+  .site-card:hover::before {
+    background: var(--green);
+    box-shadow: 0 0 12px rgba(0, 255, 136, 0.4);
+  }
+
+  .site-name {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: #eee;
+    line-height: 1.2;
+    transition: color 0.2s;
+  }
+
+  .site-card:hover .site-name { color: var(--green); }
+
+  .site-url {
+    font-size: 0.65rem;
+    color: var(--green-dark);
+    letter-spacing: 0.05em;
+    margin-top: 0.15rem;
+    transition: color 0.2s;
+  }
+
+  .site-card:hover .site-url { color: var(--green-dim); }
+
+  .site-desc {
+    grid-column: 1 / -1;
+    font-size: 0.78rem;
+    line-height: 1.7;
+    color: rgba(200, 214, 229, 0.55);
+    margin-top: 0.2rem;
+  }
+
+  .site-tags {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    margin-top: 0.3rem;
+  }
+
+  .site-tag {
+    font-size: 0.55rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid rgba(255, 184, 0, 0.15);
+    color: rgba(255, 184, 0, 0.4);
+  }
+
+  .site-vibe {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--green-dark);
+    justify-self: end;
+    white-space: nowrap;
+  }
+
+  /* ── Loading animation ── */
+  .loading {
+    display: none;
+    padding: 2rem 0;
+    text-align: center;
+  }
+
+  .loading.active { display: block; }
+
+  .loading-text {
+    font-size: 0.75rem;
+    color: var(--green-dim);
+    letter-spacing: 0.15em;
+  }
+
+  .loading-bar {
+    width: 200px;
+    height: 2px;
+    background: var(--green-dark);
+    margin: 1rem auto 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .loading-bar::after {
+    content: '';
+    position: absolute;
+    left: -40%;
+    width: 40%;
+    height: 100%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+    animation: loadSlide 0.8s ease-in-out infinite;
+  }
+
+  @keyframes loadSlide {
+    to { left: 100%; }
+  }
+
+  /* ── Empty / no results ── */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--green-dark);
+    font-size: 0.75rem;
+    line-height: 2;
+    letter-spacing: 0.1em;
+    display: none;
+  }
+
+  .empty-state.visible { display: block; }
+
+  .empty-state .ascii-art {
+    font-size: 0.6rem;
+    line-height: 1.4;
+    margin-bottom: 1.5rem;
+    color: rgba(0, 255, 136, 0.15);
+    white-space: pre;
+  }
+
+  /* ── Intro state ── */
+  .intro {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: var(--green-dark);
+  }
+
+  .intro .ascii-art {
+    font-size: 0.55rem;
+    line-height: 1.3;
+    margin-bottom: 2rem;
+    color: rgba(0, 255, 136, 0.12);
+    white-space: pre;
+  }
+
+  .intro p {
+    font-size: 0.72rem;
+    line-height: 2;
+    max-width: 500px;
+    margin: 0 auto;
+    letter-spacing: 0.05em;
+  }
+
+  .intro .hint {
+    margin-top: 1.5rem;
+    font-size: 0.6rem;
+    color: rgba(0, 255, 136, 0.2);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* ── Mode toggle ── */
+  .mode-toggle {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin-top: 1rem;
+  }
+
+  .mode-btn {
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--green-dark);
+    background: none;
+    color: var(--green-dark);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .mode-btn:first-child { border-right: none; }
+
+  .mode-btn.active {
+    background: var(--green-dark);
+    color: var(--green);
+    border-color: var(--green-dim);
+  }
+
+  .mode-btn:hover:not(.active) {
+    color: var(--green-dim);
+    border-color: var(--green-dim);
+  }
+
+  /* ── Deep search frame ── */
+  .deep-frame-wrapper {
+    display: none;
+    margin-top: 1.5rem;
+    border: 1px solid var(--green-dark);
+    background: #fff;
+    position: relative;
+  }
+
+  .deep-frame-wrapper.visible { display: block; }
+
+  .deep-frame-wrapper iframe {
+    width: 100%;
+    height: 70vh;
+    border: none;
+    display: block;
+  }
+
+  .deep-frame-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--green-dark);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  .deep-frame-bar .engine-label {
+    color: var(--green-dim);
+  }
+
+  .deep-frame-bar .open-external {
+    color: var(--amber);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .deep-frame-bar .open-external:hover {
+    color: var(--green);
+  }
+
+  .engine-switcher {
+    display: flex;
+    gap: 0;
+  }
+
+  .engine-btn {
+    font-family: var(--mono);
+    font-size: 0.55rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--green-dark);
+    background: none;
+    color: var(--green-dark);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .engine-btn:not(:last-child) { border-right: none; }
+
+  .engine-btn.active {
+    background: var(--green-dark);
+    color: var(--green);
+    border-color: var(--green-dim);
+  }
+
+  .engine-btn:hover:not(.active) {
+    color: var(--green-dim);
+  }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center;
+    padding: 3rem 0 2rem;
+    font-size: 0.55rem;
+    color: var(--green-dark);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.5;
+  }
+
+  /* ── Glitch keyframes ── */
+  @keyframes glitch {
+    0%, 100% { text-shadow: 0 0 20px rgba(0,255,136,0.4), 0 0 60px rgba(0,255,136,0.15); }
+    25% { text-shadow: -2px 0 var(--red), 2px 0 var(--cyan), 0 0 20px rgba(0,255,136,0.4); }
+    50% { text-shadow: 0 0 20px rgba(0,255,136,0.4), 0 0 60px rgba(0,255,136,0.15); }
+    75% { text-shadow: 1px 0 var(--cyan), -1px 0 var(--red), 0 0 20px rgba(0,255,136,0.4); }
+  }
+
+  .logo:hover { animation: glitch 0.3s ease-in-out; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .container { padding: 1rem 1rem 4rem; }
+    .site-card { grid-template-columns: 1fr; padding: 1.2rem; }
+    .site-vibe { justify-self: start; }
+    .status-bar { gap: 1rem; flex-wrap: wrap; justify-content: center; }
+    .input-row { flex-wrap: wrap; }
+    .search-btn { width: 100%; text-align: center; margin-top: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<div class="container">
+  <header>
+    <div class="logo">DEEP SURF</div>
+    <div class="logo-sub">Obscure Web Explorer // v3.1.7</div>
+    <div class="status-bar">
+      <span class="status-online">system online</span>
+      <span>mode: live search</span>
+      <span>latency: <span id="latency">--</span>ms</span>
+    </div>
+  </header>
+
+  <section class="search-section">
+    <div class="search-wrapper">
+      <label class="search-label" for="theme-input">// enter a theme to explore the obscure web</label>
+      <div class="input-row">
+        <span class="prompt-char">$</span>
+        <input type="text" id="theme-input" placeholder="dogs, art, ocean, cooking, music, space..." autocomplete="off" spellcheck="false">
+        <button class="search-btn" id="search-btn">SCAN</button>
+      </div>
+      <div class="theme-tags" id="theme-tags"></div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="mode-curated" title="Search our curated collection">CURATED</button>
+        <button class="mode-btn" id="mode-deep" title="Search the entire old/indie web via Wiby &amp; Marginalia">DEEP SEARCH</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="intro" id="intro">
+    <div class="ascii-art">
+     _____ _____ _____ _____
+    |   __|  |  | __  |   __|
+    |__   |  |  |    -|   __|
+    |_____|_____|__|__|__|
+
+    [ DEEP SURF READY ]
+    </div>
+    <p>Enter a theme above to discover obscure, forgotten, and beautiful corners of the internet. Each query searches the real indie web for hidden gems — small, handcrafted, non-commercial pages.</p>
+    <div class="hint">try: "dogs" / "ocean" / "cooking" / "space" / "plants" / anything</div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="loading-text">SCANNING THE OBSCURE WEB...</div>
+    <div class="loading-bar"></div>
+  </div>
+
+  <div class="results-header" id="results-header">
+    <span class="results-count" id="results-count"></span>
+    <span class="results-theme" id="results-theme"></span>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="empty-state" id="empty-state">
+    <div class="ascii-art">
+    ______
+   / ___  \
+  | /   \ |
+  | | ? | |
+  | \___/ |
+   \______/
+    </div>
+    NO MATCHING SITES FOUND<br>
+    TRY A DIFFERENT THEME OR KEYWORD
+  </div>
+
+  <div class="deep-frame-wrapper" id="deep-frame-wrapper">
+    <div class="deep-frame-bar">
+      <span class="engine-label" id="engine-label">// searching wiby.me</span>
+      <div class="engine-switcher">
+        <button class="engine-btn active" id="engine-wiby">Wiby</button>
+        <button class="engine-btn" id="engine-marg">Marginalia</button>
+      </div>
+      <a class="open-external" id="open-external" href="#" target="_blank" rel="noopener">open in new tab</a>
+    </div>
+    <iframe id="deep-frame" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" loading="lazy"></iframe>
+  </div>
+
+  <footer>DEEP SURF &mdash; exploring the obscure web &mdash; 2026</footer>
+</div>
+
+<script>
+const SITES = [
+  // ── ART & CREATIVE ──
+  {
+    name: "Windows 93",
+    url: "https://www.windows93.net",
+    desc: "A fully functional fake operating system in your browser. Complete with apps, games, viruses, and existential dread. A love letter to the absurdity of early computing.",
+    tags: ["art", "creative", "retro", "interactive", "weird", "nostalgia", "games"],
+    vibe: "chaotic nostalgia"
+  },
+  {
+    name: "Patatap",
+    url: "https://www.patatap.com",
+    desc: "Every key on your keyboard triggers a unique pairing of sound and animation. A minimal audiovisual instrument that turns typing into a synesthetic performance.",
+    tags: ["art", "music", "sound", "interactive", "creative", "minimal"],
+    vibe: "synesthetic bliss"
+  },
+  {
+    name: "Weave Silk",
+    url: "https://weavesilk.com",
+    desc: "Generative art tool that creates luminous, symmetrical light paintings with every mouse movement. Effortlessly beautiful, impossibly calming.",
+    tags: ["art", "creative", "generative", "relaxing", "visual", "minimal"],
+    vibe: "digital meditation"
+  },
+  {
+    name: "Zoomquilt",
+    url: "https://zoomquilt.org",
+    desc: "An infinitely zooming collaborative painting. Fall endlessly through hand-drawn landscapes that seamlessly morph into one another. Hypnotic and handcrafted.",
+    tags: ["art", "visual", "surreal", "weird", "creative", "hypnotic"],
+    vibe: "infinite descent"
+  },
+  {
+    name: "This Is Sand",
+    url: "https://thisissand.com",
+    desc: "Pour colorful sand to build layered landscapes. A meditative, impossibly simple toy that produces genuinely beautiful geological art.",
+    tags: ["art", "creative", "relaxing", "interactive", "visual", "minimal"],
+    vibe: "quiet creation"
+  },
+  {
+    name: "Silk",
+    url: "http://weavesilk.com",
+    desc: "Interactive generative art. Move your mouse and watch luminous tendrils bloom symmetrically. Every gesture creates something ethereal.",
+    tags: ["art", "generative", "creative", "visual", "relaxing"],
+    vibe: "light painting"
+  },
+  {
+    name: "One Million Checkboxes",
+    url: "https://onemillioncheckboxes.com",
+    desc: "Exactly what it sounds like: one million checkboxes shared by everyone online. A collective absurdist experiment in checking and unchecking.",
+    tags: ["art", "weird", "social", "interactive", "absurd", "minimal"],
+    vibe: "collective futility"
+  },
+  // ── WEIRD & SURREAL ──
+  {
+    name: "Staggering Beauty",
+    url: "http://www.staggeringbeauty.com",
+    desc: "A black worm on a white page. Wiggle it gently, then vigorously. What happens next is between you and the worm. Headphone/epilepsy warning.",
+    tags: ["weird", "interactive", "surreal", "art", "absurd", "surprise"],
+    vibe: "controlled chaos"
+  },
+  {
+    name: "Pointer Pointer",
+    url: "https://pointerpointer.com",
+    desc: "Move your cursor anywhere on the page. A photograph of someone pointing at exactly where your cursor is will appear. Every. Single. Time.",
+    tags: ["weird", "fun", "interactive", "photography", "absurd"],
+    vibe: "pointed observation"
+  },
+  {
+    name: "Koalas to the Max",
+    url: "https://koalastothemax.com",
+    desc: "Hover over dots and they split into smaller dots. Keep going until a hidden image is revealed pixel by pixel. Obsessively satisfying.",
+    tags: ["weird", "interactive", "fun", "visual", "art", "hidden"],
+    vibe: "fractal revelation"
+  },
+  {
+    name: "Cat Bounce",
+    url: "https://cat-bounce.com",
+    desc: "Cats fall from the sky and bounce forever. You can grab them and throw them. That's it. That's the website.",
+    tags: ["weird", "fun", "cats", "absurd", "relaxing"],
+    vibe: "feline physics"
+  },
+  {
+    name: "The Useless Web",
+    url: "https://theuselessweb.com",
+    desc: "A portal to random useless websites. Press the button and get teleported to a corner of the internet you never knew existed. A rabbit hole generator.",
+    tags: ["weird", "fun", "random", "absurd", "discovery"],
+    vibe: "entropy engine"
+  },
+  {
+    name: "Salmonofcapistrano",
+    url: "https://salmonofcapistrano.com",
+    desc: "Hundreds of salmon swimming upstream. Click to add a bear. The food chain, simplified to its most absurd essence.",
+    tags: ["weird", "absurd", "fun", "nature", "interactive"],
+    vibe: "upstream struggle"
+  },
+  {
+    name: "Falling Falling",
+    url: "http://www.fallingfalling.com",
+    desc: "Geometric shapes fall endlessly in a hypnotic cascade. No interaction needed. Just watch, breathe, and let go.",
+    tags: ["weird", "relaxing", "visual", "hypnotic", "art", "minimal"],
+    vibe: "gravity ballet"
+  },
+  {
+    name: "Hacker Typer",
+    url: "https://hackertyper.net",
+    desc: "Mash your keyboard and look like a Hollywood hacker. Actual kernel source code scrolls across the screen with every keypress.",
+    tags: ["weird", "fun", "retro", "coding", "interactive", "absurd"],
+    vibe: "cinematic hacking"
+  },
+  {
+    name: "Noooooooooooooo",
+    url: "https://nooooooooooooooo.com",
+    desc: "Press the button. Darth Vader screams no. That's it. Sometimes the internet gives you exactly what you need.",
+    tags: ["weird", "fun", "absurd", "sound", "minimal"],
+    vibe: "galactic refusal"
+  },
+  // ── MUSIC & SOUND ──
+  {
+    name: "Generative.fm",
+    url: "https://generative.fm",
+    desc: "Endlessly unique ambient music generated in real-time. Every listen is different. Built on Brian Eno's generative music philosophy.",
+    tags: ["music", "ambient", "generative", "relaxing", "sound", "focus"],
+    vibe: "infinite ambience"
+  },
+  {
+    name: "Music For Programming",
+    url: "https://musicforprogramming.net",
+    desc: "Curated mixes of electronic music designed to aid focus and concentration. Styled like a code editor. A cult classic among developers.",
+    tags: ["music", "focus", "coding", "ambient", "sound", "retro"],
+    vibe: "flow state fuel"
+  },
+  {
+    name: "Poolside FM",
+    url: "https://poolside.fm",
+    desc: "Retro-styled internet radio with a vaporwave poolside aesthetic. Plays an endless stream of indie music with vintage Mac vibes.",
+    tags: ["music", "retro", "nostalgia", "radio", "sound", "aesthetic"],
+    vibe: "eternal summer"
+  },
+  {
+    name: "Radiooooo",
+    url: "https://radiooooo.com",
+    desc: "A musical time machine. Pick any country and any decade from 1900 to now, and hear what music sounded like there and then.",
+    tags: ["music", "history", "discovery", "world", "sound", "exploration"],
+    vibe: "sonic time travel"
+  },
+  {
+    name: "Lofi Cafe",
+    url: "https://lofi.cafe",
+    desc: "Clean, minimal lofi hip-hop radio streams. Multiple channels. No accounts. No ads. Just warm beats and soft static.",
+    tags: ["music", "relaxing", "focus", "ambient", "sound", "minimal"],
+    vibe: "warm static"
+  },
+  {
+    name: "Every Noise at Once",
+    url: "https://everynoise.com",
+    desc: "A scatter plot of every music genre that exists, algorithmically organized. Click any genre to hear it. Over 6,000 genres mapped.",
+    tags: ["music", "discovery", "data", "exploration", "sound"],
+    vibe: "genre cartography"
+  },
+  {
+    name: "Sounds of the Forest",
+    url: "https://timberfestival.org.uk/soundsoftheforest-soundmap/",
+    desc: "A global map of forest soundscapes recorded by people around the world. Click anywhere to hear the trees breathe.",
+    tags: ["music", "nature", "sound", "relaxing", "world", "exploration"],
+    vibe: "arboreal ASMR"
+  },
+  // ── KNOWLEDGE & LEARNING ──
+  {
+    name: "Etymonline",
+    url: "https://www.etymonline.com",
+    desc: "The internet's most thorough etymology dictionary. Every word has a history, and this site traces it back to the roots. Beautifully obsessive.",
+    tags: ["knowledge", "language", "history", "reference", "learning", "words"],
+    vibe: "word archaeology"
+  },
+  {
+    name: "Histography",
+    url: "https://histography.io",
+    desc: "An interactive timeline of the entire history of everything. Every dot is a Wikipedia event. Scroll through 14 billion years in seconds.",
+    tags: ["knowledge", "history", "data", "visual", "interactive", "learning"],
+    vibe: "time compressed"
+  },
+  {
+    name: "Marginalia Search",
+    url: "https://search.marginalia.nu",
+    desc: "A search engine that surfaces small, independent, text-heavy websites. The anti-Google. Rediscover the old web's best content.",
+    tags: ["knowledge", "discovery", "search", "indie", "web", "text"],
+    vibe: "indie web revival"
+  },
+  {
+    name: "Low Tech Magazine",
+    url: "https://solar.lowtechmagazine.com",
+    desc: "A solar-powered website about sustainable technology. Goes offline when it's cloudy. Articles about forgotten low-tech solutions that still work.",
+    tags: ["knowledge", "tech", "sustainability", "retro", "learning", "unique"],
+    vibe: "solar-powered wisdom"
+  },
+  {
+    name: "Wiby",
+    url: "https://wiby.me",
+    desc: "A search engine for the old web. Indexes only simple, non-commercial, hand-crafted pages. Press 'surprise me' for pure vintage internet.",
+    tags: ["knowledge", "discovery", "retro", "search", "indie", "nostalgia"],
+    vibe: "web archaeology"
+  },
+  {
+    name: "The Encyclopaedia of Encyclopedia",
+    url: "https://www.are.na",
+    desc: "A visual bookmarking and research tool used by artists, designers, and thinkers. Like Pinterest for intellectuals. Deep rabbit holes guaranteed.",
+    tags: ["knowledge", "art", "creative", "discovery", "visual", "learning"],
+    vibe: "curated curiosity"
+  },
+  // ── GAMES & INTERACTIVE ──
+  {
+    name: "Sandspiel",
+    url: "https://sandspiel.club",
+    desc: "A falling sand simulation game with wind, fire, water, plants, and more. Build ecosystems or watch them burn. Endlessly fascinating particle physics.",
+    tags: ["games", "interactive", "creative", "science", "simulation", "fun"],
+    vibe: "elemental sandbox"
+  },
+  {
+    name: "Neal.fun",
+    url: "https://neal.fun",
+    desc: "A collection of creative interactive experiments. Spend a billion dollars, explore the size of space, draw with the entire world. Each one is a gem.",
+    tags: ["games", "fun", "interactive", "creative", "learning", "visual"],
+    vibe: "curiosity playground"
+  },
+  {
+    name: "Ncase Explorations",
+    url: "https://ncase.me",
+    desc: "Interactive explorations of complex systems: game theory, neurons, social networks. Play with the models and understand the world through simulation.",
+    tags: ["games", "learning", "interactive", "science", "knowledge", "simulation"],
+    vibe: "playable essays"
+  },
+  {
+    name: "The Wiki Game",
+    url: "https://www.thewikigame.com",
+    desc: "Race to navigate from one Wikipedia article to another using only links. A multiplayer game that reveals the strange topology of human knowledge.",
+    tags: ["games", "fun", "knowledge", "social", "wikipedia", "interactive"],
+    vibe: "knowledge surfing"
+  },
+  {
+    name: "GeoGuessr Free",
+    url: "https://www.geoguessr.com",
+    desc: "Dropped somewhere on Google Street View. Figure out where you are. The ultimate geography game that makes you see the world in clues.",
+    tags: ["games", "geography", "exploration", "learning", "interactive", "world"],
+    vibe: "global detective"
+  },
+  {
+    name: "Little Alchemy 2",
+    url: "https://littlealchemy2.com",
+    desc: "Start with four elements. Combine them to discover 720+ items. An addictive discovery game that turns you into an obsessive alchemist.",
+    tags: ["games", "fun", "creative", "discovery", "interactive"],
+    vibe: "elemental obsession"
+  },
+  {
+    name: "A Dark Room",
+    url: "https://adarkroom.doublespeakgames.com",
+    desc: "A minimalist text-based RPG that starts with a single action: light a fire. What unfolds is one of the most compelling browser games ever made.",
+    tags: ["games", "text", "rpg", "minimal", "story", "retro"],
+    vibe: "emergent narrative"
+  },
+  // ── SPACE & SCIENCE ──
+  {
+    name: "Eyes on the Solar System",
+    url: "https://eyes.nasa.gov",
+    desc: "NASA's real-time 3D visualization of every spacecraft, planet, and asteroid. Fly alongside Voyager. Orbit Mars. Free and breathtaking.",
+    tags: ["space", "science", "visual", "interactive", "learning", "exploration"],
+    vibe: "cosmic perspective"
+  },
+  {
+    name: "Stuff in Space",
+    url: "https://stuffin.space",
+    desc: "Real-time 3D visualization of every tracked object orbiting Earth. Satellites, debris, rocket bodies. The sky is far more crowded than you think.",
+    tags: ["space", "science", "data", "visual", "interactive"],
+    vibe: "orbital debris"
+  },
+  {
+    name: "Scale of the Universe",
+    url: "https://htwins.net/scale2/",
+    desc: "Scroll from quantum foam to the observable universe. Every object at every scale, beautifully illustrated. A perspective-altering masterpiece.",
+    tags: ["space", "science", "visual", "learning", "interactive", "scale"],
+    vibe: "infinite zoom"
+  },
+  {
+    name: "100,000 Stars",
+    url: "https://stars.chromeexperiments.com",
+    desc: "An interactive 3D visualization of the stellar neighborhood. Zoom from the Sun to the Milky Way. 100,000 stars rendered in your browser.",
+    tags: ["space", "science", "visual", "interactive", "stars", "exploration"],
+    vibe: "stellar cartography"
+  },
+  {
+    name: "Windy",
+    url: "https://www.windy.com",
+    desc: "The most beautiful weather visualization on the internet. Real-time wind, temperature, pressure, and waves rendered as flowing art.",
+    tags: ["science", "weather", "visual", "data", "nature", "interactive"],
+    vibe: "atmospheric art"
+  },
+  {
+    name: "Earth Nullschool",
+    url: "https://earth.nullschool.net",
+    desc: "A mesmerizing visualization of global weather conditions. Watch ocean currents, wind patterns, and chemical pollution flow across the planet.",
+    tags: ["science", "weather", "visual", "data", "space", "nature"],
+    vibe: "living earth"
+  },
+  // ── RETRO & NOSTALGIA ──
+  {
+    name: "Cameron's World",
+    url: "https://www.cameronsworld.net",
+    desc: "A love letter to the old web. A massive, scrolling collage of GIFs, text, and images rescued from GeoCities before it died. The web's digital graveyard, resurrected.",
+    tags: ["retro", "nostalgia", "art", "web", "history", "visual"],
+    vibe: "digital necromancy"
+  },
+  {
+    name: "The Restart Page",
+    url: "http://www.therestartpage.com",
+    desc: "Faithfully recreated shutdown/restart screens from every major operating system in history. From System 1 to Windows 10. Pure nostalgic bliss.",
+    tags: ["retro", "nostalgia", "interactive", "history", "tech", "fun"],
+    vibe: "shutdown poetry"
+  },
+  {
+    name: "Webdesign Museum",
+    url: "https://www.webdesignmuseum.org",
+    desc: "Screenshots and histories of iconic websites from 1991 onward. See how Google, Apple, and the web itself evolved. A visual timeline of digital design.",
+    tags: ["retro", "history", "design", "web", "nostalgia", "knowledge"],
+    vibe: "digital archaeology"
+  },
+  {
+    name: "Oldweb.today",
+    url: "https://oldweb.today",
+    desc: "Run vintage web browsers inside your modern browser. Visit old websites in Netscape Navigator, IE3, and Mosaic. Time travel for the internet.",
+    tags: ["retro", "nostalgia", "web", "history", "interactive", "tech"],
+    vibe: "browser necromancy"
+  },
+  {
+    name: "Neonaut",
+    url: "https://neonaut.neocities.org",
+    desc: "A hand-crafted personal website on Neocities that feels like discovering a stranger's beautiful, curated digital home. The old web lives here.",
+    tags: ["retro", "indie", "art", "web", "nostalgia", "creative"],
+    vibe: "digital homestead"
+  },
+  {
+    name: "Internet Arcade",
+    url: "https://archive.org/details/internetarcade",
+    desc: "Thousands of classic arcade games playable in your browser, preserved by the Internet Archive. From Pac-Man to obscure Japanese cabinets.",
+    tags: ["retro", "games", "nostalgia", "fun", "history", "interactive"],
+    vibe: "quarter muncher"
+  },
+  // ── TOOLS & UTILITY ──
+  {
+    name: "Photopea",
+    url: "https://www.photopea.com",
+    desc: "A full Photoshop clone that runs entirely in your browser. Opens PSD, XCF, Sketch files. Free. No install. Absurdly capable for a website.",
+    tags: ["tools", "creative", "design", "art", "free"],
+    vibe: "browser Photoshop"
+  },
+  {
+    name: "TinyWow",
+    url: "https://tinywow.com",
+    desc: "Dozens of free online tools: PDF editing, image conversion, video compression, AI writing. No sign-up. Files deleted after 15 minutes.",
+    tags: ["tools", "free", "utility", "conversion"],
+    vibe: "Swiss army URL"
+  },
+  {
+    name: "Monkeytype",
+    url: "https://monkeytype.com",
+    desc: "A minimalist, highly customizable typing test. Beautiful themes, detailed stats, multiple modes. The typing test for people who care about aesthetics.",
+    tags: ["tools", "fun", "typing", "minimal", "interactive", "focus"],
+    vibe: "keyboard worship"
+  },
+  // ── NATURE & CALM ──
+  {
+    name: "Window Swap",
+    url: "https://www.window-swap.com",
+    desc: "Watch the view from someone else's window, somewhere in the world. Recorded by strangers, shared for free. A quiet portal to elsewhere.",
+    tags: ["relaxing", "nature", "world", "video", "calm", "exploration"],
+    vibe: "borrowed view"
+  },
+  {
+    name: "Calm",
+    url: "https://www.calm.com/breathe",
+    desc: "A simple breathing exercise animation. Inhale, hold, exhale. No sign-up required. Just a circle that breathes with you.",
+    tags: ["relaxing", "calm", "health", "minimal", "interactive"],
+    vibe: "digital breath"
+  },
+  {
+    name: "A Soft Murmur",
+    url: "https://asoftmurmur.com",
+    desc: "Mix ambient sounds: rain, thunder, waves, wind, fire, birds, crickets. Layer them into your perfect background soundscape.",
+    tags: ["relaxing", "sound", "nature", "ambient", "focus", "calm"],
+    vibe: "soundscape mixer"
+  },
+  {
+    name: "Drive & Listen",
+    url: "https://driveandlisten.herokuapp.com",
+    desc: "Dashcam videos from cities around the world paired with local radio stations. Drive through Istanbul, Havana, or Tokyo from your desk.",
+    tags: ["relaxing", "world", "music", "exploration", "video", "calm"],
+    vibe: "armchair road trip"
+  },
+  // ── DATA & VISUALIZATION ──
+  {
+    name: "The Pudding",
+    url: "https://pudding.cool",
+    desc: "Visual essays on culture, powered by data. From analyzing rap lyrics to mapping accents. Journalism meets interactive data art.",
+    tags: ["data", "visual", "knowledge", "interactive", "learning", "creative"],
+    vibe: "visual journalism"
+  },
+  {
+    name: "Worldometer",
+    url: "https://www.worldometers.info",
+    desc: "Real-time world statistics: population, CO2, deaths, births, all ticking live. Mesmerizing and existentially unsettling in equal measure.",
+    tags: ["data", "science", "knowledge", "world", "stats"],
+    vibe: "planetary pulse"
+  },
+  {
+    name: "FlightRadar24",
+    url: "https://www.flightradar24.com",
+    desc: "Real-time tracking of every commercial flight in the sky, right now. Click any plane to see where it's going. The sky is astonishingly busy.",
+    tags: ["data", "interactive", "world", "exploration", "visual"],
+    vibe: "sky surveillance"
+  },
+  {
+    name: "Radio Garden",
+    url: "https://radio.garden",
+    desc: "Spin a 3D globe and tune into live radio stations anywhere on Earth. Click a green dot and you're listening to a station in that city.",
+    tags: ["music", "world", "radio", "exploration", "interactive", "discovery"],
+    vibe: "global frequencies"
+  }
+];
+
+// ── DOM ──
+const input      = document.getElementById('theme-input');
+const searchBtn  = document.getElementById('search-btn');
+const resultsDiv = document.getElementById('results');
+const header     = document.getElementById('results-header');
+const countSpan  = document.getElementById('results-count');
+const themeSpan  = document.getElementById('results-theme');
+const loading    = document.getElementById('loading');
+const intro      = document.getElementById('intro');
+const empty      = document.getElementById('empty-state');
+const tagsDiv    = document.getElementById('theme-tags');
+
+// Deep search DOM
+const modeCurated  = document.getElementById('mode-curated');
+const modeDeep     = document.getElementById('mode-deep');
+const deepWrapper  = document.getElementById('deep-frame-wrapper');
+const deepFrame    = document.getElementById('deep-frame');
+const engineLabel  = document.getElementById('engine-label');
+const openExternal = document.getElementById('open-external');
+const engineWiby   = document.getElementById('engine-wiby');
+const engineMarg   = document.getElementById('engine-marg');
+
+let searchMode = 'curated'; // 'curated' or 'deep'
+let deepEngine = 'wiby';    // 'wiby' or 'marg'
+
+// fake latency
+function updateLatency() {
+  document.getElementById('latency').textContent = Math.floor(Math.random() * 40 + 8);
+}
+updateLatency();
+setInterval(updateLatency, 3000);
+
+// ── Theme tags ──
+const THEMES = ['art', 'weird', 'music', 'space', 'retro', 'games', 'science', 'cats', 'history', 'ocean'];
+THEMES.forEach(t => {
+  const btn = document.createElement('button');
+  btn.className = 'theme-tag';
+  btn.textContent = t;
+  btn.addEventListener('click', () => { input.value = t; doSearch(); });
+  tagsDiv.appendChild(btn);
+});
+
+// ── Mode toggle ──
+modeCurated.addEventListener('click', () => {
+  searchMode = 'curated';
+  modeCurated.classList.add('active');
+  modeDeep.classList.remove('active');
+  deepWrapper.classList.remove('visible');
+  deepFrame.src = '';
+  resultsDiv.style.display = '';
+  header.style.display = '';
+  if (input.value.trim()) doSearch();
+});
+
+modeDeep.addEventListener('click', () => {
+  searchMode = 'deep';
+  modeDeep.classList.add('active');
+  modeCurated.classList.remove('active');
+  resultsDiv.innerHTML = '';
+  header.classList.remove('visible');
+  empty.classList.remove('visible');
+  if (input.value.trim()) doSearch();
+});
+
+// ── Engine switcher ──
+engineWiby.addEventListener('click', () => {
+  deepEngine = 'wiby';
+  engineWiby.classList.add('active');
+  engineMarg.classList.remove('active');
+  // Re-search if there's a query
+  const query = input.value.trim();
+  if (query && searchMode === 'deep') doDeepSearch(query);
+});
+
+engineMarg.addEventListener('click', () => {
+  deepEngine = 'marg';
+  engineMarg.classList.add('active');
+  engineWiby.classList.remove('active');
+  const query = input.value.trim();
+  if (query && searchMode === 'deep') doDeepSearch(query);
+});
+
+// ── Escape HTML to prevent XSS from API results ──
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ── Extract domain from URL for display ──
+function extractDomain(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return url.replace(/^https?:\/\//, '').split('/')[0];
+  }
+}
+
+// ── Local search logic ──
+function scoreSite(site, query) {
+  const q = query.toLowerCase().trim();
+  const words = q.split(/\s+/);
+  let score = 0;
+
+  for (const word of words) {
+    if (site.tags.some(t => t === word)) score += 10;
+    if (site.tags.some(t => t.includes(word) || word.includes(t))) score += 5;
+    if (site.name.toLowerCase().includes(word)) score += 8;
+    if (site.desc.toLowerCase().includes(word)) score += 3;
+    if (site.vibe.toLowerCase().includes(word)) score += 4;
+  }
+
+  return score;
+}
+
+function searchLocal(query) {
+  const scored = SITES.map(s => ({ site: s, score: scoreSite(s, query) }))
+    .filter(s => s.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const results = [];
+  let i = 0;
+  while (i < scored.length) {
+    let j = i;
+    while (j < scored.length && scored[j].score >= scored[i].score * 0.7) j++;
+    const bucket = scored.slice(i, j);
+    for (let k = bucket.length - 1; k > 0; k--) {
+      const r = Math.floor(Math.random() * (k + 1));
+      [bucket[k], bucket[r]] = [bucket[r], bucket[k]];
+    }
+    results.push(...bucket);
+    i = j;
+  }
+
+  return results.slice(0, 8).map(s => s.site);
+}
+
+// ── Render curated results ──
+function renderResults(sites, query) {
+  resultsDiv.innerHTML = '';
+
+  if (sites.length === 0) {
+    header.classList.remove('visible');
+    empty.classList.add('visible');
+    return;
+  }
+
+  empty.classList.remove('visible');
+  header.classList.add('visible');
+  countSpan.textContent = `${sites.length} sites found`;
+  themeSpan.textContent = `// ${escapeHtml(query)}`;
+
+  sites.forEach((site, i) => {
+    const card = document.createElement('div');
+    card.className = 'site-card';
+    card.style.transition = `opacity 0.4s ease ${i * 0.07}s, transform 0.4s ease ${i * 0.07}s`;
+
+    const title = escapeHtml(site.name || extractDomain(site.url));
+    const domain = escapeHtml(site.url.replace(/^https?:\/\//, '').split('/')[0]);
+    const desc = escapeHtml(site.desc || 'An obscure corner of the web, waiting to be explored.');
+    const vibe = escapeHtml(site.vibe || 'obscure find');
+    const tags = site.tags
+      ? site.tags.slice(0, 4).map(t => `<span class="site-tag">${escapeHtml(t)}</span>`).join('')
+      : '<span class="site-tag">indie web</span>';
+
+    card.innerHTML = `
+      <div>
+        <div class="site-name">${title}</div>
+        <div class="site-url">${domain}</div>
+      </div>
+      <div class="site-vibe">${vibe}</div>
+      <div class="site-desc">${desc}</div>
+      <div class="site-tags">${tags}</div>
+    `;
+    card.addEventListener('click', () => window.open(site.url, '_blank'));
+    resultsDiv.appendChild(card);
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => card.classList.add('show'));
+    });
+  });
+}
+
+// ── Deep search: embed real search engines in iframe ──
+function getDeepSearchUrl(query) {
+  const q = encodeURIComponent(query);
+  if (deepEngine === 'wiby') {
+    return `https://wiby.me/?q=${q}`;
+  } else {
+    return `https://search.marginalia.nu/search?query=${q}`;
+  }
+}
+
+function doDeepSearch(query) {
+  const url = getDeepSearchUrl(query);
+
+  // Update labels
+  const engineName = deepEngine === 'wiby' ? 'wiby.me' : 'search.marginalia.nu';
+  engineLabel.textContent = `// searching ${engineName}`;
+  openExternal.href = url;
+
+  // Hide curated stuff, show frame
+  resultsDiv.innerHTML = '';
+  header.classList.remove('visible');
+  empty.classList.remove('visible');
+  deepWrapper.classList.add('visible');
+
+  // Load in iframe
+  deepFrame.src = url;
+}
+
+// ── Curated search ──
+function doCuratedSearch(query) {
+  deepWrapper.classList.remove('visible');
+  deepFrame.src = '';
+
+  const delay = Math.floor(Math.random() * 400 + 300);
+  setTimeout(() => {
+    loading.classList.remove('active');
+    const results = searchLocal(query);
+    renderResults(results, query);
+    updateLatency();
+  }, delay);
+}
+
+// ── Main search dispatcher ──
+function doSearch() {
+  const query = input.value.trim();
+  if (!query) return;
+
+  intro.style.display = 'none';
+  empty.classList.remove('visible');
+  header.classList.remove('visible');
+  resultsDiv.innerHTML = '';
+  loading.classList.add('active');
+
+  if (searchMode === 'deep') {
+    loading.classList.remove('active');
+    doDeepSearch(query);
+  } else {
+    doCuratedSearch(query);
+  }
+}
+
+// ── Event listeners ──
+searchBtn.addEventListener('click', doSearch);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+input.focus();
+</script>
+</body>
+</html>
